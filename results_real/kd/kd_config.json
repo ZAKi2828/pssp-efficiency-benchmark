@@ -1,0 +1,15 @@
+{
+  "teacher": "ESM-2 (35M) MLP Head",
+  "teacher_seed": 42,
+  "alpha": 0.5,
+  "T": 2.0,
+  "students": [
+    "Hybrid 1D-CNN-BiLSTM",
+    "WindowMLP"
+  ],
+  "seeds": [
+    42,
+    123,
+    2026
+  ]
+}

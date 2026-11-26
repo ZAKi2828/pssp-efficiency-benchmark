@@ -40,3 +40,6 @@ Thumbs.db
 
 # Not part of the release
 *_preview.pdf
+
+# journal submission package (contains personal contact details)
+submission_IntSci/
