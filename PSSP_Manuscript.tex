@@ -1,5 +1,4 @@
-\documentclass[preprint,12pt,authoryear]{elsarticle}
-
+\documentclass[11pt]{article}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
 \usepackage{amsmath,amssymb,amsfonts}
@@ -8,64 +7,39 @@
 \usepackage{multirow}
 \usepackage{xurl}
 \usepackage{microtype}
+\usepackage[numbers,square,sort&compress]{natbib}
 \usepackage{hyperref}
-\usepackage{geometry}
-\geometry{a4paper, margin=1in}
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage{setspace}
+\usepackage{lineno}
+\onehalfspacing
+\linenumbers
 
-\journal{Computational Biology and Chemistry}
+\title{Sequence-Only Protein Secondary Structure Prediction under a CPU Budget: Accuracy--Latency Trade-offs of Frozen ESM-2 Probes and Lightweight Non-Pretrained Networks}
+\author{}
+\date{}
 
 \begin{document}
-
-\begin{frontmatter}
-
-\title{Sequence-Only Protein Secondary Structure Prediction under a CPU Budget: Frozen ESM-2 Probes, Lightweight Networks, Knowledge Distillation and int8 Quantization}
-
-\author[inst1]{Roaissat Mohamed Zakaria\corref{cor1}}
-\ead{roaissatmohamedzakaria@gmail.com}
-
-\cortext[cor1]{Corresponding author.}
-\affiliation[inst1]{organization={Independent Researcher},
-            city={Ain El Melh},
-            postcode={28004},
-            state={M'Sila},
-            country={Algeria}}
+\maketitle
 
 \begin{abstract}
-Protein secondary structure prediction (PSSP) has traditionally relied on evolutionary profiles from multiple sequence alignments (MSAs), whose database searches dominate run time. We benchmarked five MSA-free predictors whose costs differ by orders of magnitude: a windowed multilayer perceptron (WindowMLP), a hybrid convolutional and bidirectional long short-term memory network (CNN--BiLSTM), and frozen ESM-2 protein language models with 8 and 35 million parameters (8M, 35M) and linear or multilayer perceptron (MLP) heads. All models were trained on the NetSurfP-2.0 set after removing chains with $\geq 25\%$ identity to any test chain, and evaluated on CB513, TS115, CASP12, CASP13 and CASP14 over three seeds. On CB513, three-state accuracy ($Q_3$) rose from $67.95\%$ (WindowMLP) and $71.45\%$ (CNN--BiLSTM) to $75.92\%$ (ESM-2 8M) and $80.12\%$ (ESM-2 35M); an MLP head added 1.61 points over a linear probe. On a two-thread central processing unit (CPU) the CNN--BiLSTM was about 9 times faster than ESM-2 8M but recovered only 43.9\% of its accuracy gain over WindowMLP. All ten pairwise CB513 differences remained significant after Holm correction. Distilling ESM-2 35M into the CNN--BiLSTM raised $Q_3$ by 0.40 points on CB513 (95\% confidence interval 0.21--0.59) and 0.45 points on TS115 at unchanged inference cost, but not significantly on the CASP sets. Dynamic 8-bit integer (int8) quantization shrank ESM-2 weights fourfold, cost 0.28--0.36 CB513 points and gave 1.08--1.13-fold CPU speed-ups, whereas the quantized BiLSTM ran five to six times slower. Pretrained models lost more accuracy from CB513 to CASP12 and CASP14, so CB513 results alone should be interpreted with caution.
+Accurate protein secondary structure prediction (PSSP) usually relies on evolutionary profiles from multiple sequence alignments (MSAs), whose database searches dominate run time. We benchmarked five MSA-free predictors whose costs differ by orders of magnitude: a windowed multilayer perceptron (WindowMLP), a hybrid network of one-dimensional convolutions and a bidirectional long short-term memory (CNN--BiLSTM), and frozen ESM-2 protein language models with 8 and 35 million parameters (8M, 35M) and linear or multilayer perceptron (MLP) heads. All models were trained on the NetSurfP-2.0 training set after removing every chain with $\geq 25\%$ sequence identity to any test chain, and evaluated on the CB513, TS115, CASP12, CASP13 and CASP14 test sets with three random seeds. On CB513, three-state accuracy ($Q_3$) rose from $67.95 \pm 0.05\%$ (WindowMLP) and $71.45 \pm 0.22\%$ (CNN--BiLSTM) to $75.92 \pm 0.03\%$ (ESM-2 8M with an MLP head) and $80.12 \pm 0.05\%$ (ESM-2 35M with an MLP head). Replacing a linear probe with a 20\,739-parameter MLP head added 1.61 points. On a two-thread central processing unit (CPU), the CNN--BiLSTM ran about 9 times faster than the ESM-2 8M pipeline (19.1 vs.\ 141.4\,ms per chain) but recovered only 43.9\% of its accuracy gain over WindowMLP; ESM-2 35M added 4.20 points at 3.4 times the CPU latency of ESM-2 8M. All ten pairwise differences on CB513 remained significant after Holm correction. Pretrained models lost more accuracy than non-pretrained ones from CB513 to the small CASP12 and CASP14 sets, but not to CASP13, so CB513 results alone should be interpreted with caution.
 \end{abstract}
 
-\begin{graphicalabstract}
-\includegraphics[width=\textwidth]{submission/Graphical_abstract.png}
-\end{graphicalabstract}
+\noindent\textbf{Keywords:} Protein secondary structure prediction; MSA-free; ESM-2; Frozen-backbone probing; CPU inference; Benchmark
 
-\begin{highlights}
-\item Five MSA-free secondary structure predictors benchmarked on five test sets.
-\item Distilling ESM-2 35M into the hybrid adds 0.4 Q3 points at no inference cost.
-\item Frozen ESM-2 35M with an MLP head reaches 80.12\% Q3 on CB513.
-\item Hybrid CNN-BiLSTM is 9x faster than ESM-2 8M on CPU but 4.5 points lower.
-\item int8 shrinks ESM-2 fourfold for 0.3 points; quantized BiLSTM is slower on CPU.
-\end{highlights}
-
-\begin{keyword}
-Protein secondary structure prediction \sep MSA-free \sep ESM-2 \sep Frozen-backbone probing \sep CPU inference \sep Benchmark
-\end{keyword}
-
-\end{frontmatter}
-
-%======================================================================
 \section{Introduction}
 \label{sec:intro}
-Assigning each residue of a protein to helix ($H$), strand ($E$) or coil ($C$) is a long-standing intermediate task in structural bioinformatics~\citep{rost1993prediction,kabsch1983dictionary}. For three decades the most accurate predictors have used evolutionary profiles derived from multiple sequence alignments (MSAs), as in PSIPRED~\citep{jones1999protein,buchan2019psipred}, JPred4~\citep{drozdetskiy2015jpred4}, DeepCNF~\citep{wang2016protein}, SPIDER3~\citep{heffernan2017capturing}, SPOT-1D~\citep{hanson2019improving} and NetSurfP-2.0~\citep{klausen2019netsurfp}; see \citet{rost2001review} and \citet{yang2018sixty} for reviews. Profile construction requires iterative database searches with tools such as PSI-BLAST~\citep{altschul1997gapped} or HHblits~\citep{remmert2012hhblits} that dominate the run time and degrade for sequences with few homologs, such as orphan or designed proteins~\citep{singh2021spot1d,elnaggar2022prottrans}.
+Assigning each residue of a protein to helix ($H$), strand ($E$) or coil ($C$) is a long-standing intermediate task in structural bioinformatics~\cite{rost1993prediction,kabsch1983dictionary}. For three decades the most accurate predictors have used evolutionary profiles derived from multiple sequence alignments (MSAs), as in PSIPRED~\cite{jones1999protein,buchan2019psipred}, JPred4~\cite{drozdetskiy2015jpred4}, DeepCNF~\cite{wang2016protein}, SPIDER3~\cite{heffernan2017capturing}, SPOT-1D~\cite{hanson2019improving} and NetSurfP-2.0~\cite{klausen2019netsurfp}; see \citet{rost2001review} and \citet{yang2018sixty} for reviews. Profile construction requires iterative database searches with tools such as PSI-BLAST~\cite{altschul1997gapped} or HHblits~\cite{remmert2012hhblits} that dominate the run time and degrade for sequences with few homologs, such as orphan or designed proteins~\cite{singh2021spot1d,elnaggar2022prottrans}.
 
-Single-sequence (MSA-free) predictors avoid this step. They range from networks trained only on one-hot or physicochemical encodings~\citep{singh2021spot1d} to predictors built on protein language models (pLMs) such as SeqVec, ESM-1b, ESM-2 and ProtT5~\citep{heinzinger2019modeling,rives2021biological,lin2023evolutionary,elnaggar2022prottrans,hoie2022netsurfp3}. Large pLMs approach MSA-based accuracy but are expensive to run, a limitation for users without GPUs and for screening large sequence collections. Three-dimensional structure prediction is now accurate~\citep{jumper2021highly,lin2023evolutionary}, but it costs far more per sequence than three-state secondary structure prediction.
+Single-sequence (MSA-free) predictors avoid this step. They range from networks trained only on one-hot or physicochemical encodings~\cite{singh2021spot1d} to predictors built on protein language models (pLMs) such as SeqVec, ESM-1b, ESM-2 and ProtT5~\cite{heinzinger2019modeling,rives2021biological,lin2023evolutionary,elnaggar2022prottrans,hoie2022netsurfp3}. Large pLMs approach MSA-based accuracy but are expensive to run, a limitation for users without GPUs and for screening large sequence collections. Three-dimensional structure prediction is now accurate~\cite{jumper2021highly,lin2023evolutionary}, but it costs far more per sequence than three-state secondary structure prediction.
 
-We benchmark existing small MSA-free predictors that can run on a commodity CPU, without proposing a new architecture, and measure their accuracy--cost trade-off. The study contributes (1) one protocol, with the same homology-filtered training data, evaluation masks, seeds and stopping rule, for five predictors whose CPU cost spans more than two orders of magnitude; (2) end-to-end latency at batch size 1 on CPU and GPU, reported with parameter counts and weight size, so that accuracy can be read against deployment cost; (3) a linear-versus-MLP probe ablation and an 8M-versus-35M backbone comparison on frozen ESM-2 features; (4) results on five test sets with chain-level bootstrap confidence intervals, which show how far conclusions drawn from CB513 carry over to small, newer CASP sets; and (5) a paired test of two standard compression routes, knowledge distillation from the ESM-2 (35M) model into the two non-pretrained networks and post-training int8 quantization, measured with the same protocol. Code, logs and per-residue predictions are released. We ask five questions:
+We benchmark existing small MSA-free predictors that can run on a commodity CPU, without proposing a new architecture, and measure their accuracy--cost trade-off. The study contributes (1) one protocol, with the same homology-filtered training data, evaluation masks, seeds and stopping rule, for five predictors whose CPU cost spans more than two orders of magnitude; (2) end-to-end latency at batch size 1 on CPU and GPU, reported with parameter counts and weight size, so that accuracy can be read against deployment cost; (3) a linear-versus-MLP probe ablation and an 8M-versus-35M backbone comparison on frozen ESM-2 features; and (4) results on five test sets with chain-level bootstrap confidence intervals, which show how far conclusions drawn from CB513 carry over to small, newer CASP sets. Code, logs and per-residue predictions are released. We ask four questions:
 \begin{enumerate}
     \item How much accuracy do frozen embeddings from the two smallest ESM-2 models (8M and 35M parameters) provide over non-pretrained networks trained on the same data?
     \item How much does a small non-linear (MLP) head add over a linear probe on the same frozen embeddings?
     \item Where does a compact hybrid CNN--BiLSTM sit on the accuracy--latency frontier?
     \item Are the conclusions stable across benchmarks of different age and size (CB513, TS115, CASP12--14)?
-    \item Can distillation from a frozen ESM-2 teacher, or int8 quantization, move the fast models or the pretrained pipelines along the frontier?
 \end{enumerate}
 
 %======================================================================
@@ -73,9 +47,9 @@ We benchmark existing small MSA-free predictors that can run on a commodity CPU,
 \label{sec:methods}
 
 \subsection{Data and homology filtering}
-We used the NetSurfP-2.0 training set and the CB513~\citep{cuff1999evaluation}, TS115~\citep{yang2018sixty}, CASP12, CASP13 and CASP14 test sets~\citep{moult2018critical,kryshtafovych2021critical} as distributed in the public Hugging Face dataset \nolinkurl{proteinea/secondary_structure_prediction}~\citep{proteinea2023dataset}, which provides sequences, 8-state DSSP labels and per-residue evaluation masks. The training file contained 10\,792 chains.
+We used the NetSurfP-2.0 training set and the CB513~\cite{cuff1999evaluation}, TS115~\cite{yang2018sixty}, CASP12, CASP13 and CASP14 test sets~\cite{moult2018critical,kryshtafovych2021critical} as distributed in the public Hugging Face dataset \nolinkurl{proteinea/secondary_structure_prediction}~\cite{proteinea2023dataset}, which provides sequences, 8-state DSSP labels and per-residue evaluation masks. The training file contained 10\,792 chains.
 
-To remove homology between training and test data, we searched all test chains against all training chains with MMseqs2~\citep{steinegger2017mmseqs2} (\texttt{easy-search}, sensitivity 7.5, E-value $\leq 10^{-3}$) and removed every training chain that aligned to any test chain with $\geq 25\%$ sequence identity and $\geq 50\%$ coverage of both sequences. Hits were found for 205 CB513 and 49 TS115 query chains and for none of the CASP chains; 202 training chains were removed, leaving 10\,590. These were split once at random (seed 0) into 9531 training chains (2\,437\,114 residues) and 1059 validation chains; the same split was used for all models and seeds. The validation set was used only for early stopping.
+To remove homology between training and test data, we searched all test chains against all training chains with MMseqs2~\cite{steinegger2017mmseqs2} (\texttt{easy-search}, sensitivity 7.5, E-value $\leq 10^{-3}$) and removed every training chain that aligned to any test chain with $\geq 25\%$ sequence identity and $\geq 50\%$ coverage of both sequences. Hits were found for 205 CB513 and 49 TS115 query chains and for none of the CASP chains; 202 training chains were removed, leaving 10\,590. These were split once at random (seed 0) into 9531 training chains (2\,437\,114 residues) and 1059 validation chains; the same split was used for all models and seeds. The validation set was used only for early stopping.
 
 Eight-state DSSP labels were reduced to three states as $H \leftarrow \{H,G,I\}$, $E \leftarrow \{E,B\}$ and $C \leftarrow$ all other states. Following the dataset's masks, only residues flagged as structurally resolved were scored (for CB513, also restricted to residues inside the CB513 mask). Table~\ref{tab:data} lists the evaluated sets. The three CASP sets are small (12--20 chains), so their results carry substantial sampling uncertainty that is not captured by the seed standard deviations.
 
@@ -98,13 +72,13 @@ CASP14 & 18  & 2718 \\
 \end{table}
 
 \subsection{Models}
-All models were implemented in PyTorch~\citep{paszke2019pytorch} (ESM-2 loaded with Hugging Face Transformers~\citep{wolf2020transformers}) and trained with three seeds (42, 123, 2026), which control weight initialization and data order. Exact hyper-parameters are listed in Table~\ref{tab:hyperparams}; optimizers were Adam~\citep{kingma2014adam} and AdamW~\citep{loshchilov2017decoupled}. All models were trained with per-residue cross-entropy, early stopping on validation loss, and the checkpoint with the lowest validation loss was evaluated.
+All models were implemented in PyTorch~\cite{paszke2019pytorch} (ESM-2 loaded with Hugging Face Transformers~\cite{wolf2020transformers}) and trained with three seeds (42, 123, 2026), which control weight initialization and data order. Exact hyper-parameters are listed in Table~\ref{tab:hyperparams}; optimizers were Adam~\cite{kingma2014adam} and AdamW~\cite{loshchilov2017decoupled}. All models were trained with per-residue cross-entropy, early stopping on validation loss, and the checkpoint with the lowest validation loss was evaluated.
 
 \paragraph{WindowMLP} Each residue is represented by a symmetric window of 17 residues, one-hot encoded with 21 channels (20 amino acids plus one channel for unknown residues and padding), giving 357 inputs. The network is Linear(357$\to$128)--BatchNorm--ReLU--Dropout(0.2)--Linear(128$\to$64)--BatchNorm--ReLU--Dropout(0.2)--Linear(64$\to$3); the two linear layers that precede batch normalization have no bias. It has 54\,467 trainable parameters.
 
-\paragraph{Hybrid 1D-CNN--BiLSTM} The one-hot sequence (21 channels) passes through three parallel 1D convolutions with kernel sizes 3, 5 and 7 (42, 42 and 44 channels; 128 in total), BatchNorm, ReLU and channel-wise (spatial) dropout ($p=0.3$), then a two-layer bidirectional LSTM~\citep{hochreiter1997long,schuster1997bidirectional} (hidden size 128 per direction, inter-layer dropout 0.3) on packed sequences, LayerNorm(256), and a head Linear(256$\to$64)--ReLU--Dropout(0.3)--Linear(64$\to$3). It has 690\,519 trainable parameters.
+\paragraph{Hybrid 1D-CNN--BiLSTM} The one-hot sequence (21 channels) passes through three parallel 1D convolutions with kernel sizes 3, 5 and 7 (42, 42 and 44 channels; 128 in total), BatchNorm, ReLU and channel-wise (spatial) dropout ($p=0.3$), then a two-layer bidirectional LSTM~\cite{hochreiter1997long,schuster1997bidirectional} (hidden size 128 per direction, inter-layer dropout 0.3) on packed sequences, LayerNorm(256), and a head Linear(256$\to$64)--ReLU--Dropout(0.3)--Linear(64$\to$3). It has 690\,519 trainable parameters.
 
-\paragraph{Frozen ESM-2 probes} We used \texttt{facebook/esm2\_t6\_8M\_UR50D} (6 layers, 20 attention heads, hidden size 320) and \texttt{facebook/esm2\_t12\_35M\_UR50D} (12 layers, 20 heads, hidden size 480)~\citep{lin2023evolutionary}. The backbones were loaded without the language-model head and pooling layer (7\,409\,081 and 33\,269\,521 parameters) and kept frozen. Per-residue embeddings from the last layer were computed once (mixed precision, float16 storage); chains longer than 1022 residues were embedded in consecutive 1022-residue segments. Two heads were trained on these embeddings: a linear probe, Linear($d \to 3$) (963 parameters for $d=320$), and an MLP head, Linear($d \to 64$)--ReLU--Dropout(0.2)--Linear(64$\to$3) (20\,739 parameters for $d=320$; 30\,979 for $d=480$). Because the head is applied independently to each residue, heads were trained on shuffled mini-batches of 4096 residues.
+\paragraph{Frozen ESM-2 probes} We used \texttt{facebook/esm2\_t6\_8M\_UR50D} (6 layers, 20 attention heads, hidden size 320) and \texttt{facebook/esm2\_t12\_35M\_UR50D} (12 layers, 20 heads, hidden size 480)~\cite{lin2023evolutionary}. The backbones were loaded without the language-model head and pooling layer (7\,409\,081 and 33\,269\,521 parameters) and kept frozen. Per-residue embeddings from the last layer were computed once (mixed precision, float16 storage); chains longer than 1022 residues were embedded in consecutive 1022-residue segments. Two heads were trained on these embeddings: a linear probe, Linear($d \to 3$) (963 parameters for $d=320$), and an MLP head, Linear($d \to 64$)--ReLU--Dropout(0.2)--Linear(64$\to$3) (20\,739 parameters for $d=320$; 30\,979 for $d=480$). Because the head is applied independently to each residue, heads were trained on shuffled mini-batches of 4096 residues.
 
 \begin{table*}[htbp]
 \centering
@@ -125,16 +99,6 @@ ESM-2 (35M) MLP head & Adam & $10^{-3}$ & 0 & 4096 res. & 30 & 4 & 21/17, 24/21,
 \end{tabular}}
 \end{table*}
 
-\subsection{Knowledge distillation and post-training quantization}
-\label{sec:kd_methods}
-\paragraph{Distillation} The ESM-2 (35M) MLP head of seed 42 was used as a fixed teacher, and its logits were computed once for every residue of the training and validation chains, including residues without DSSP labels. WindowMLP and the hybrid network were then trained as students with the loss
-\begin{equation}
-\mathcal{L} = \alpha\,\mathrm{CE}(y, z_s) + (1-\alpha)\,T^2\,\mathrm{KL}\!\left(\mathrm{softmax}(z_t/T)\,\|\,\mathrm{softmax}(z_s/T)\right),
-\end{equation}
-where $z_s$ and $z_t$ are student and teacher logits, the cross-entropy (CE) is averaged over labelled residues and the Kullback--Leibler (KL) term over all residues of the chain. We used one configuration, $\alpha = 0.5$ and $T = 2$, chosen before the run and not tuned. Architectures, hyper-parameters (Table~\ref{tab:hyperparams}), seeds and the early-stopping criterion (hard-label validation cross-entropy) were unchanged, so a distilled student has exactly the parameters and inference cost of its baseline. In the same run, each baseline ($\alpha = 1$) was retrained with the same seeds, so every distilled model has a paired baseline; the retrained baselines reproduced the per-seed results of Table~\ref{tab:results} exactly.
-
-\paragraph{Quantization} Seed-42 models were converted to int8 with PyTorch dynamic quantization (\texttt{torch.ao.quantization.quantize\_dynamic}): all \texttt{Linear} layers of the ESM-2 backbone and head, and the \texttt{Linear} and \texttt{LSTM} layers of the hybrid network (baseline and distilled); convolutions stayed in fp32. Weights are quantized ahead of time and activations at run time, with no calibration data. fp32 and int8 versions were evaluated on CPU on all five test sets. Their latency was measured on the first 100 CB513 chains, with two threads and batch size 1, in five interleaved rounds with a random model order, within a single process; the speed-up is the median of the within-round fp32/int8 ratios. Weight size is the size of the saved \texttt{state\_dict}.
-
 \subsection{Evaluation metrics}
 \begin{enumerate}
     \item \textbf{$Q_3$}: percentage of correctly predicted evaluated residues, pooled over all chains of a test set.
@@ -146,7 +110,10 @@ where $z_s$ and $z_t$ are student and teacher logits, the cross-entropy (CE) is 
 All experiments ran on Google Colab with an NVIDIA Tesla T4 GPU and an Intel Xeon CPU at 2.00\,GHz (2 vCPUs), using Python 3.13.16, PyTorch 2.14.1 (CUDA 13.0) and Transformers 5.22.1.
 
 \subsection{Statistical tests}
-All ten pairwise comparisons between the five models were tested on CB513 (83\,427 residues, 509 chains). We report (i) McNemar's test~\citep{mcnemar1947note} with continuity correction on residue-level correct/incorrect outcomes; (ii) a two-sided Wilcoxon signed-rank test~\citep{wilcoxon1945individual} on per-chain $Q_3$, with $p$-values from the normal approximation; and (iii) a paired bootstrap~\citep{efron1979bootstrap} over whole chains ($B=10\,000$) of the difference in pooled $Q_3$, which accounts for the correlation of residues within a chain. The bootstrap $p$-value is two-sided; when no resample crossed zero we report $p \leq 1/B$. Within each test, $p$-values were adjusted for the ten comparisons with the Holm procedure~\citep{holm1979simple}. The tests were run separately on the predictions of each seed; tables report seed 42. Each distilled student was compared with its paired baseline on every test set by the same three tests, separately for each seed, and by a chain-level bootstrap ($B=10\,000$) of the seed-averaged difference in $Q_3$, computed from the per-chain numbers of correct residues averaged over the three seeds; these comparisons were not corrected for multiplicity and are reported as estimates with 95\% intervals. For every model and test set we also computed a 95\% chain-level bootstrap confidence interval (CI) of $Q_3$ from the per-chain numbers of correct residues averaged over the three seeds.
+All ten pairwise comparisons between the five models were tested on CB513 (83\,427 residues, 509 chains). We report (i) McNemar's test~\cite{mcnemar1947note} with continuity correction on residue-level correct/incorrect outcomes; (ii) a two-sided Wilcoxon signed-rank test~\cite{wilcoxon1945individual} on per-chain $Q_3$, with $p$-values from the normal approximation; and (iii) a paired bootstrap~\cite{efron1979bootstrap} over whole chains ($B=10\,000$) of the difference in pooled $Q_3$, which accounts for the correlation of residues within a chain. The bootstrap $p$-value is two-sided; when no resample crossed zero we report $p \leq 1/B$. Within each test, $p$-values were adjusted for the ten comparisons with the Holm procedure~\cite{holm1979simple}. The tests were run separately on the predictions of each seed; tables report seed 42. For every model and test set we also computed a 95\% chain-level bootstrap confidence interval (CI) of $Q_3$ from the per-chain numbers of correct residues averaged over the three seeds.
+
+\subsection{Use of AI tools}
+Claude (Anthropic) was used to help draft and review the analysis code and to draft and edit the manuscript text. All experiments were run by the author, every reported number was produced by the released code and checked against its output files, and the author reviewed all text and takes responsibility for it.
 
 %======================================================================
 \section{Results}
@@ -281,55 +248,6 @@ ESM-2 (35M) MLP vs.\ ESM-2 (8M) MLP & 1065.0 & 16\,474.5 & $+4.11$ [$+3.65$, $+4
 \end{tabular}}
 \end{table}
 
-\subsection{Knowledge distillation and int8 quantization}
-\label{sec:kd_results}
-Distillation from the ESM-2 (35M) teacher (seed-42 CB513 $Q_3$ $80.06\%$) gave small gains on the two large test sets and no consistent change on the CASP sets (Table~\ref{tab:kd}). For the hybrid network, CB513 $Q_3$ rose from $71.45 \pm 0.22\%$ to $71.85 \pm 0.18\%$ ($+0.40$ points, 95\% CI $0.21$--$0.59$) and SOV'99 from $67.66$ to $68.07\%$; the gain was significant in each seed by McNemar's test ($p = 2.5\times10^{-5}$, $1.6\times10^{-3}$ and $3.5\times10^{-6}$) and the chain bootstrap ($p = 0.014$, $0.046$ and $0.004$), but in only two of three seeds by the Wilcoxon test ($p = 0.015$, $0.081$, $4.4\times10^{-4}$). On TS115 the gain was $+0.45$ points (CI $0.08$--$0.81$). On CASP12, CASP13 and CASP14 the seed-averaged differences ($-0.05$, $0.00$ and $+0.69$ points) had intervals that included zero. WindowMLP gained $+0.33$ points on CB513 (CI $0.22$--$0.45$), $+0.24$ on TS115 and $+0.67$ on CASP12 (CI $0.40$--$0.94$), with no significant change on CASP13 or CASP14. Because the students keep their architecture, these gains come at no inference cost. They are, however, small relative to the gaps that motivated them: the hybrid network closed about 9\% of its $4.47$-point gap to ESM-2 (8M) and about 5\% of its gap to the teacher. Distillation changed the CB513 $\beta$--coil error by less than $0.2$ points ($18.45 \to 18.29\%$ for the hybrid, $18.86 \to 18.89\%$ for WindowMLP).
-
-\begin{table*}[htbp]
-\centering
-\small
-\caption{Knowledge distillation from the frozen ESM-2 (35M) MLP head. $Q_3$ (\%) as mean $\pm$ SD over seeds 42, 123 and 2026; $\Delta$: seed-averaged difference (distilled $-$ baseline) in points with its 95\% chain-level bootstrap CI. Baselines were retrained in the same run with the same seeds.}
-\label{tab:kd}
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{llccccc}
-\toprule
-\textbf{Student} & & \textbf{CB513} & \textbf{TS115} & \textbf{CASP12} & \textbf{CASP13} & \textbf{CASP14} \\
-\midrule
-Hybrid 1D-CNN--BiLSTM & Baseline & $71.45 \pm 0.22$ & $73.87 \pm 0.36$ & $69.83 \pm 0.30$ & $72.03 \pm 1.79$ & $71.56 \pm 0.96$ \\
- & Distilled & $71.85 \pm 0.18$ & $74.32 \pm 0.20$ & $69.78 \pm 0.57$ & $72.03 \pm 1.96$ & $72.25 \pm 0.11$ \\
- & $\Delta$ [95\% CI] & $+0.40$ [$0.21$, $0.59$] & $+0.45$ [$0.08$, $0.81$] & $-0.05$ [$-0.61$, $0.30$] & $0.00$ [$-0.89$, $1.31$] & $+0.69$ [$-0.92$, $2.24$] \\
-\midrule
-WindowMLP & Baseline & $67.95 \pm 0.05$ & $70.20 \pm 0.11$ & $66.87 \pm 0.50$ & $66.62 \pm 0.40$ & $66.54 \pm 0.22$ \\
- & Distilled & $68.29 \pm 0.06$ & $70.44 \pm 0.02$ & $67.54 \pm 0.12$ & $66.52 \pm 0.28$ & $66.83 \pm 0.31$ \\
- & $\Delta$ [95\% CI] & $+0.33$ [$0.22$, $0.45$] & $+0.24$ [$0.03$, $0.44$] & $+0.67$ [$0.40$, $0.94$] & $-0.10$ [$-0.61$, $0.42$] & $+0.28$ [$-0.63$, $1.03$] \\
-\bottomrule
-\end{tabular}}
-\end{table*}
-
-Dynamic int8 quantization reduced the ESM-2 weights about fourfold ($28.38 \to 7.26$\,MB for 8M and $127.10 \to 32.15$\,MB for 35M) and lowered CB513 $Q_3$ by $0.28$ and $0.36$ points (Table~\ref{tab:quant}). The CPU speed-up was modest, $1.08$ (range over rounds $1.05$--$1.09$) for ESM-2 (8M) and $1.13$ ($1.12$--$1.15$) for ESM-2 (35M), so even quantized, ESM-2 (8M) remained seven to eight times slower than the fp32 hybrid network. For the hybrid network, quantization left CB513 $Q_3$ unchanged to within $0.01$ points and cut the weights from $2.64$ to $0.73$\,MB, but made inference five to six times slower (median speed ratio $0.19$ for the baseline and $0.16$ for the distilled model), most likely because the dynamically quantized LSTM in this PyTorch build does not use the optimized fp32 recurrent kernel; we did not profile this further.
-
-\begin{table*}[htbp]
-\centering
-\small
-\caption{Dynamic int8 quantization (seed 42, CPU). Latency: mean $\pm$ SD over five interleaved rounds on the first 100 CB513 chains, two threads, batch size 1, measured in one process (absolute values are not comparable with Table~\ref{tab:cost}, which used one process per model in a different Colab session). Speed-up: median of within-round fp32/int8 latency ratios.}
-\label{tab:quant}
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{llccccc}
-\toprule
-\textbf{Model} & \textbf{Precision} & \textbf{Weights (MB)} & \textbf{CB513 $Q_3$ (\%)} & \textbf{TS115 $Q_3$ (\%)} & \textbf{CPU ms/chain} & \textbf{Speed-up} \\
-\midrule
-ESM-2 (8M) MLP head & fp32 & 28.38 & 75.96 & 78.79 & $133.61 \pm 1.30$ & -- \\
- & int8 & 7.26 & 75.68 & 78.51 & $124.33 \pm 1.36$ & 1.08 \\
-ESM-2 (35M) MLP head & fp32 & 127.10 & 80.06 & 81.80 & $440.84 \pm 2.17$ & -- \\
- & int8 & 32.15 & 79.71 & 81.36 & $389.01 \pm 2.48$ & 1.13 \\
-Hybrid 1D-CNN--BiLSTM (baseline) & fp32 & 2.64 & 71.56 & 74.26 & $16.45 \pm 1.22$ & -- \\
- & int8 & 0.73 & 71.56 & 74.31 & $88.40 \pm 11.56$ & 0.19 \\
-Hybrid 1D-CNN--BiLSTM (distilled) & fp32 & 2.64 & 71.98 & 74.32 & $17.59 \pm 3.76$ & -- \\
- & int8 & 0.73 & 71.98 & 74.29 & $84.75 \pm 13.62$ & 0.16 \\
-\bottomrule
-\end{tabular}}
-\end{table*}
-
 \subsection{Training dynamics}
 Fig.~\ref{fig:loss_curves} shows the per-epoch training and validation losses for seed 42. Validation loss plateaued for all models; for the hybrid network it stopped improving after about 12 epochs while training loss kept decreasing, and early stopping selected the checkpoint before this divergence.
 
@@ -345,13 +263,10 @@ Fig.~\ref{fig:loss_curves} shows the per-epoch training and validation losses fo
 \label{sec:discussion}
 
 \subsection{Context with published predictors}
-Published results come from different training sets, evaluation masks and protocols, so they can only orient the reader. The closest reference point is the ProtTrans study~\citep{elnaggar2022prottrans}, which also trained on the NetSurfP-2.0 data and reported CASP12 $Q_3$ of 82.0\% for MSA-based NetSurfP-2.0, 81.4\% for ProtT5-XL-U50, 76.9\% for ESM-1b (650M parameters) and 75.8\% for ProtBert-BFD. On the same set, our frozen ESM-2 (35M) probe reached 74.84\% and ESM-2 (8M) 73.30\%. Small frozen ESM-2 models thus remain several points below large pLMs and MSA-based tools. Their advantage is lower computational cost.
+Published results come from different training sets, evaluation masks and protocols, so they can only orient the reader. The closest reference point is the ProtTrans study~\cite{elnaggar2022prottrans}, which also trained on the NetSurfP-2.0 data and reported CASP12 $Q_3$ of 82.0\% for MSA-based NetSurfP-2.0, 81.4\% for ProtT5-XL-U50, 76.9\% for ESM-1b (650M parameters) and 75.8\% for ProtBert-BFD. On the same set, our frozen ESM-2 (35M) probe reached 74.84\% and ESM-2 (8M) 73.30\%. Small frozen ESM-2 models thus remain several points below large pLMs and MSA-based tools. Their advantage is lower computational cost.
 
 \subsection{Choosing a model under a CPU budget}
 On a two-thread CPU, the frozen ESM-2 (8M) pipeline processed about 7 chains per second, the hybrid network about 52 and WindowMLP about 665, and all of them needed less than 1\,GB of RAM. When language-model accuracy is needed and about 0.15\,s per chain is acceptable, ESM-2 (8M) with an MLP head is a reasonable default, and ESM-2 (35M) buys a further $\approx 4$ points for a $3.4$-fold increase in latency. For high-throughput use, the hybrid network is about $9\times$ faster than ESM-2 (8M) on CPU but recovers only $43.9\%$ of the gain of ESM-2 (8M) over WindowMLP. Because the hybrid model was slower than ESM-2 (8M) on GPU, its advantage applies to CPU-only settings.
-
-\subsection{What distillation and quantization change}
-Neither compression route changed the ranking of the models. Distillation is free at inference time and gave reproducible gains on CB513 and TS115, so it is worth using when a non-pretrained network is deployed; but a gain of 0.3--0.4 points leaves the hybrid network about 4 points below ESM-2 (8M), and on the small CASP sets it could not be distinguished from zero. This suggests that, with a one-hot input and a 0.7M-parameter student, the limit lies in the student's capacity and input representation rather than in the hard labels, although we tested only one $\alpha$/$T$ setting and one teacher seed. For ESM-2, int8 quantization is mainly a memory and storage measure: a fourfold smaller model for about 0.3 points, with little speed gain at batch size 1 on two threads. For recurrent models, dynamic quantization can be counter-productive on CPU, and latency should be measured rather than assumed to fall with weight size.
 
 \subsection{Linear probe versus MLP head}
 The MLP head added a consistent but modest $1.0$--$1.6$ points on four of five sets. This indicates that most of the three-state information in the last-layer ESM-2 (8M) embedding is linearly accessible, and that a small non-linear head mainly refines strand--coil and helix--coil boundaries (lower $\beta$--coil error). We did not test embeddings from intermediate layers, which are often more informative for structural probing, so these numbers are likely lower bounds for frozen ESM-2 features.
@@ -360,143 +275,133 @@ The MLP head added a consistent but modest $1.0$--$1.6$ points on four of five s
 Moving from CB513 to CASP14, $Q_3$ changed by $-1.41$ points for WindowMLP, $+0.11$ for the hybrid network, $-1.65$ for the ESM-2 (8M) linear probe, $-3.13$ for the ESM-2 (8M) MLP head and $-5.36$ for ESM-2 (35M); on CASP12 the corresponding changes were $-1.08$, $-1.62$, $-2.01$, $-2.62$ and $-5.28$. The pretrained models therefore lost more accuracy than the non-pretrained ones, and the loss grew with backbone size. One possible explanation is that CB513 chains, which were deposited before 1999 and may have close relatives in the pLM pretraining corpus (UniRef50;~\citealp{suzek2015uniref}), could benefit from it, whereas newer CASP targets do not. Our data cannot establish this: CASP12 and CASP14 contain only 20 and 18 chains, the two benchmarks differ in composition, and the pattern did not hold on TS115, where all models scored $1.76$--$2.82$ points higher than on CB513, or on CASP13, where the pretrained models scored higher than on CB513 (e.g.\ $+2.27$ points for ESM-2 (8M) MLP) while WindowMLP dropped by $1.33$ points. The 95\% intervals on the CASP sets were wide (Table~\ref{tab:ci}). For ESM-2 (8M) MLP and ESM-2 (35M) MLP the CB513 estimate lies outside the CASP14 interval, whereas for the other three models it lies inside. These mixed results suggest that conclusions about pLM-based predictors should not rest on CB513 alone, and that larger temporally held-out test sets are needed.
 
 \subsection{Limitations}
-(i) A single train/validation split was used, and seeds varied only initialization and data order. (ii) The CASP sets are small (12--20 chains), and their 95\% intervals are 4--11 points wide. (iii) Only last-layer embeddings and frozen backbones were studied; fine-tuning or layer selection would likely raise ESM-2 accuracy. (iv) The homology filter depends on MMseqs2 sensitivity, and filtering against the pLM pretraining corpus was not possible. (v) Timings come from one shared cloud virtual machine; absolute latencies differed between Colab sessions, and only the within-round ratios should be taken as transferable. Peak RSS was sampled after each chain and may miss short transient peaks. (vi) All models used fixed hyper-parameters without per-model tuning, which may disadvantage some architectures. (vii) We did not measure the run time of MSA-based predictors on the same hardware; the cost of profile construction is taken from the literature. (viii) Distillation used a single setting ($\alpha = 0.5$, $T = 2$), a single teacher (ESM-2 35M, seed 42) and two students; other settings, intermediate-layer targets or larger students might give larger gains. (ix) Only dynamic int8 quantization was tested; static or quantization-aware training, other runtimes (e.g.\ ONNX Runtime) and the quantized-LSTM slow-down are specific to the PyTorch build used, and the quantization latencies come from five rounds in one process.
+(i) A single train/validation split was used, and seeds varied only initialization and data order. (ii) The CASP sets are small (12--20 chains), and their 95\% intervals are 4--11 points wide. (iii) Only last-layer embeddings and frozen backbones were studied; fine-tuning or layer selection would likely raise ESM-2 accuracy. (iv) The homology filter depends on MMseqs2 sensitivity, and filtering against the pLM pretraining corpus was not possible. (v) Timings come from one shared cloud virtual machine; absolute latencies differed between Colab sessions, and only the within-round ratios should be taken as transferable. Peak RSS was sampled after each chain and may miss short transient peaks. (vi) All models used fixed hyper-parameters without per-model tuning, which may disadvantage some architectures. (vii) We did not measure the run time of MSA-based predictors on the same hardware; the cost of profile construction is taken from the literature.
 
 %======================================================================
 \section{Conclusion}
 \label{sec:conclusion}
-In a controlled benchmark with homology-filtered training data, frozen ESM-2 embeddings with small heads were the most accurate MSA-free predictors tested ($75.92\%$ and $80.12\%$ CB513 $Q_3$ for the 8M and 35M backbones), while a compact CNN--BiLSTM offered an approximately $9\times$ CPU speed-up over ESM-2 (8M) at a cost of $4.47$ points. Every model ran in under 1\,GB of RAM. A non-linear head added a modest $1.6$ points over a linear probe. On the small CASP sets the confidence intervals were wide and the change from CB513 differed between sets (larger drops for pretrained models on CASP12 and CASP14, but not on CASP13), so results on CB513 alone should be interpreted with caution for language-model-based predictors. Distilling ESM-2 (35M) into the non-pretrained networks added 0.3--0.4 points on CB513 at no inference cost, and int8 quantization shrank ESM-2 fourfold for about 0.3 points but gave little CPU speed-up and slowed the recurrent network; neither changed the ranking of the models. All code, logs and per-residue predictions are released to allow the analysis to be reproduced and extended.
+In a controlled benchmark with homology-filtered training data, frozen ESM-2 embeddings with small heads were the most accurate MSA-free predictors tested ($75.92\%$ and $80.12\%$ CB513 $Q_3$ for the 8M and 35M backbones), while a compact CNN--BiLSTM offered an approximately $9\times$ CPU speed-up over ESM-2 (8M) at a cost of $4.47$ points. Every model ran in under 1\,GB of RAM. A non-linear head added a modest $1.6$ points over a linear probe. On the small CASP sets the confidence intervals were wide and the change from CB513 differed between sets (larger drops for pretrained models on CASP12 and CASP14, but not on CASP13), so results on CB513 alone should be interpreted with caution for language-model-based predictors. All code, logs and per-residue predictions are released to allow the analysis to be reproduced and extended.
 
-\section*{Declaration of Competing Interest}
-Declarations of interest: none. The author declares no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
+\section*{Statements and Declarations}
+\paragraph{Funding} This research did not receive any specific grant from funding agencies in the public, commercial, or not-for-profit sectors.
+\paragraph{Competing interests} There are no competing interests to declare.
+\paragraph{Ethics approval and consent} Not applicable; the study uses only public protein sequence and structure data.
+\paragraph{Data and code availability} The datasets are publicly available from Hugging Face (\nolinkurl{proteinea/secondary_structure_prediction}~\cite{proteinea2023dataset}). The notebooks, analysis scripts, hyper-parameters, environment description, per-seed results, per-epoch losses, homology-filter hits, timing measurements and per-residue predictions are available in an anonymized repository for review: \url{https://anonymous.4open.science/r/pssp-cpu-benchmark}. The public repository will be linked on acceptance.
+\paragraph{Author contributions} Withheld for double-blind review; provided on the title page.
 
-\section*{Funding}
-This research did not receive any specific grant from funding agencies in the public, commercial, or not-for-profit sectors.
-
-\section*{CRediT Authorship Contribution Statement}
-\textbf{Roaissat Mohamed Zakaria:} Conceptualization, Methodology, Software, Validation, Formal analysis, Investigation, Data curation, Writing -- original draft, Writing -- review \& editing, Visualization.
-
-\section*{Declaration of generative AI and AI-assisted technologies in the manuscript preparation process}
-During the preparation of this work the author used Claude (Anthropic) to assist with drafting and reviewing the analysis code and with drafting, editing and proofreading the manuscript text. After using this tool, the author reviewed and edited the content as needed and takes full responsibility for the content of the published article.
-
-\section*{Data and Code Availability}
-The training and evaluation, efficiency, and distillation and quantization notebooks, hyper-parameters, environment description, per-seed results, per-epoch losses, homology-filter hits and per-residue predictions are available at \url{https://github.com/ZAKI2828/pssp-efficiency-benchmark}. The datasets are publicly available from Hugging Face (\nolinkurl{proteinea/secondary_structure_prediction};~\citealp{proteinea2023dataset}).
-
-\bibliographystyle{elsarticle-harv}
 \begin{thebibliography}{37}
 
-\bibitem[Altschul et~al.(1997)]{altschul1997gapped}
-Altschul, S.F., Madden, T.L., Sch{\"a}ffer, A.A., Zhang, J., Zhang, Z., Miller, W., Lipman, D.J., 1997. Gapped BLAST and PSI-BLAST: a new generation of protein database search programs. Nucleic Acids Res. 25 (17), 3389--3402. \url{https://doi.org/10.1093/nar/25.17.3389}
-
-\bibitem[Buchan and Jones(2019)]{buchan2019psipred}
-Buchan, D.W.A., Jones, D.T., 2019. The PSIPRED Protein Analysis Workbench: 20 years on. Nucleic Acids Res. 47 (W1), W402--W407. \url{https://doi.org/10.1093/nar/gkz297}
-
-\bibitem[Cuff and Barton(1999)]{cuff1999evaluation}
-Cuff, J.A., Barton, G.J., 1999. Evaluation and improvement of multiple sequence methods for protein secondary structure prediction. Proteins 34 (4), 508--519. \url{https://doi.org/10.1002/(SICI)1097-0134(19990301)34:4<508::AID-PROT10>3.0.CO;2-4}
-
-\bibitem[Drozdetskiy et~al.(2015)]{drozdetskiy2015jpred4}
-Drozdetskiy, A., Cole, C., Procter, J., Barton, G.J., 2015. JPred4: a protein secondary structure prediction server. Nucleic Acids Res. 43 (W1), W389--W394. \url{https://doi.org/10.1093/nar/gkv332}
-
-\bibitem[Efron(1979)]{efron1979bootstrap}
-Efron, B., 1979. Bootstrap methods: another look at the jackknife. Ann. Stat. 7 (1), 1--26. \url{https://doi.org/10.1214/aos/1176344552}
-
-\bibitem[Elnaggar et~al.(2022)]{elnaggar2022prottrans}
-Elnaggar, A., Heinzinger, M., Dallago, C., Rehawi, G., Wang, Y., Jones, L., Gibbs, T., Feher, T., Angerer, C., Steinegger, M., Bhowmik, D., Rost, B., 2022. ProtTrans: toward understanding the language of life through self-supervised learning. IEEE Trans. Pattern Anal. Mach. Intell. 44 (10), 7112--7127. \url{https://doi.org/10.1109/TPAMI.2021.3095381}
-
-\bibitem[Hanson et~al.(2019)]{hanson2019improving}
-Hanson, J., Paliwal, K., Litfin, T., Yang, Y., Zhou, Y., 2019. Improving prediction of protein secondary structure, backbone angles, solvent accessibility and contact numbers by using predicted contact maps and an ensemble of recurrent and residual convolutional neural networks. Bioinformatics 35 (14), 2403--2410. \url{https://doi.org/10.1093/bioinformatics/bty1006}
-
-\bibitem[Heffernan et~al.(2017)]{heffernan2017capturing}
-Heffernan, R., Yang, Y., Paliwal, K., Zhou, Y., 2017. Capturing non-local interactions by long short-term memory bidirectional recurrent neural networks for improving prediction of protein secondary structure, backbone angles, contact numbers and solvent accessibility. Bioinformatics 33 (18), 2842--2849. \url{https://doi.org/10.1093/bioinformatics/btx218}
-
-\bibitem[Heinzinger et~al.(2019)]{heinzinger2019modeling}
-Heinzinger, M., Elnaggar, A., Wang, Y., Dallago, C., Nechaev, D., Matthes, F., Rost, B., 2019. Modeling aspects of the language of life through transfer-learning protein sequences. BMC Bioinform. 20, 723. \url{https://doi.org/10.1186/s12859-019-3220-8}
-
-\bibitem[Hochreiter and Schmidhuber(1997)]{hochreiter1997long}
-Hochreiter, S., Schmidhuber, J., 1997. Long short-term memory. Neural Comput. 9 (8), 1735--1780. \url{https://doi.org/10.1162/neco.1997.9.8.1735}
-
-\bibitem[Holm(1979)]{holm1979simple}
-Holm, S., 1979. A simple sequentially rejective multiple test procedure. Scand. J. Stat. 6 (2), 65--70. \url{https://www.jstor.org/stable/4615733}
-
-\bibitem[H{\o}ie et~al.(2022)]{hoie2022netsurfp3}
-H{\o}ie, M.H., Kiehl, E.N., Petersen, B., Nielsen, M., Winther, O., Nielsen, H., Hallgren, J., Marcatili, P., 2022. NetSurfP-3.0: accurate and fast prediction of protein structural features by protein language models and deep learning. Nucleic Acids Res. 50 (W1), W510--W515. \url{https://doi.org/10.1093/nar/gkac439}
-
-\bibitem[Jones(1999)]{jones1999protein}
-Jones, D.T., 1999. Protein secondary structure prediction based on position-specific scoring matrices. J. Mol. Biol. 292 (2), 195--202. \url{https://doi.org/10.1006/jmbi.1999.3091}
-
-\bibitem[Jumper et~al.(2021)]{jumper2021highly}
-Jumper, J., Evans, R., Pritzel, A., Green, T., Figurnov, M., Ronneberger, O., Tunyasuvunakool, K., Bates, R., {\v{Z}}{\'\i}dek, A., Potapenko, A., et~al., 2021. Highly accurate protein structure prediction with AlphaFold. Nature 596 (7873), 583--589. \url{https://doi.org/10.1038/s41586-021-03819-2}
+\bibitem[Rost and Sander(1993)]{rost1993prediction}
+Rost B, Sander C (1993) Prediction of protein secondary structure at better than 70\% accuracy. J Mol Biol 232(2):584--599. \url{https://doi.org/10.1006/jmbi.1993.1413}
 
 \bibitem[Kabsch and Sander(1983)]{kabsch1983dictionary}
-Kabsch, W., Sander, C., 1983. Dictionary of protein secondary structure: pattern recognition of hydrogen-bonded and geometrical features. Biopolymers 22 (12), 2577--2637. \url{https://doi.org/10.1002/bip.360221211}
+Kabsch W, Sander C (1983) Dictionary of protein secondary structure: pattern recognition of hydrogen-bonded and geometrical features. Biopolymers 22(12):2577--2637. \url{https://doi.org/10.1002/bip.360221211}
 
-\bibitem[Kingma and Ba(2015)]{kingma2014adam}
-Kingma, D.P., Ba, J., 2015. Adam: a method for stochastic optimization, in: 3rd International Conference on Learning Representations (ICLR). Preprint: arXiv:1412.6980. \url{https://doi.org/10.48550/arXiv.1412.6980}
+\bibitem[Jones(1999)]{jones1999protein}
+Jones DT (1999) Protein secondary structure prediction based on position-specific scoring matrices. J Mol Biol 292(2):195--202. \url{https://doi.org/10.1006/jmbi.1999.3091}
 
-\bibitem[Klausen et~al.(2019)]{klausen2019netsurfp}
-Klausen, M.S., Jespersen, M.C., Nielsen, H., Jensen, K.K., Jurtz, V.I., S{\o}nderby, C.K., Sommer, M.O.A., Winther, O., Nielsen, M., Petersen, B., Marcatili, P., 2019. NetSurfP-2.0: improved prediction of protein structural features by integrated deep learning. Proteins 87 (6), 520--527. \url{https://doi.org/10.1002/prot.25674}
+\bibitem[Buchan and Jones(2019)]{buchan2019psipred}
+Buchan DWA, Jones DT (2019) The PSIPRED Protein Analysis Workbench: 20 years on. Nucleic Acids Res 47(W1):W402--W407. \url{https://doi.org/10.1093/nar/gkz297}
 
-\bibitem[Kryshtafovych et~al.(2021)]{kryshtafovych2021critical}
-Kryshtafovych, A., Schwede, T., Topf, M., Fidelis, K., Moult, J., 2021. Critical assessment of methods of protein structure prediction (CASP)---Round XIV. Proteins 89 (12), 1607--1617. \url{https://doi.org/10.1002/prot.26237}
-
-\bibitem[Lin et~al.(2023)]{lin2023evolutionary}
-Lin, Z., Akin, H., Rao, R., Hie, B., Zhu, Z., Lu, W., Smetanin, N., Verkuil, R., Kabeli, O., Shmueli, Y., dos Santos Costa, A., Fazel-Zarandi, M., Sercu, T., Candido, S., Rives, A., 2023. Evolutionary-scale prediction of atomic-level protein structure with a language model. Science 379 (6637), 1123--1130. \url{https://doi.org/10.1126/science.ade2574}
-
-\bibitem[Loshchilov and Hutter(2019)]{loshchilov2017decoupled}
-Loshchilov, I., Hutter, F., 2019. Decoupled weight decay regularization, in: 7th International Conference on Learning Representations (ICLR). Preprint: arXiv:1711.05101. \url{https://doi.org/10.48550/arXiv.1711.05101}
-
-\bibitem[McNemar(1947)]{mcnemar1947note}
-McNemar, Q., 1947. Note on the sampling error of the difference between correlated proportions or percentages. Psychometrika 12 (2), 153--157. \url{https://doi.org/10.1007/BF02295996}
-
-\bibitem[Moult et~al.(2018)]{moult2018critical}
-Moult, J., Fidelis, K., Kryshtafovych, A., Schwede, T., Tramontano, A., 2018. Critical assessment of methods of protein structure prediction (CASP)---Round XII. Proteins 86 (S1), 7--15. \url{https://doi.org/10.1002/prot.25415}
-
-\bibitem[Paszke et~al.(2019)]{paszke2019pytorch}
-Paszke, A., Gross, S., Massa, F., Lerer, A., Bradbury, J., Chanan, G., Killeen, T., Lin, Z., Gimelshein, N., Antiga, L., et~al., 2019. PyTorch: an imperative style, high-performance deep learning library, in: Advances in Neural Information Processing Systems 32 (NeurIPS 2019). Preprint: arXiv:1912.01703. \url{https://doi.org/10.48550/arXiv.1912.01703}
-
-\bibitem[Proteinea(2023)]{proteinea2023dataset}
-[dataset] Proteinea, 2023. secondary\_structure\_prediction. Hugging Face, revision 5d2e1b4. \url{https://doi.org/10.57967/hf/1104}
-
-\bibitem[Remmert et~al.(2012)]{remmert2012hhblits}
-Remmert, M., Biegert, A., Hauser, A., S{\"o}ding, J., 2012. HHblits: lightning-fast iterative protein sequence searching by HMM-HMM alignment. Nat. Methods 9 (2), 173--175. \url{https://doi.org/10.1038/nmeth.1818}
-
-\bibitem[Rives et~al.(2021)]{rives2021biological}
-Rives, A., Meier, J., Sercu, T., Goyal, S., Lin, Z., Liu, J., Guo, D., Ott, M., Zitnick, C.L., Ma, J., Fergus, R., 2021. Biological structure and function emerge from scaling unsupervised learning to 250 million protein sequences. Proc. Natl. Acad. Sci. U.S.A. 118 (15), e2016239118. \url{https://doi.org/10.1073/pnas.2016239118}
-
-\bibitem[Rost(2001)]{rost2001review}
-Rost, B., 2001. Review: protein secondary structure prediction continues to rise. J. Struct. Biol. 134 (2--3), 204--218. \url{https://doi.org/10.1006/jsbi.2001.4336}
-
-\bibitem[Rost and Sander(1993)]{rost1993prediction}
-Rost, B., Sander, C., 1993. Prediction of protein secondary structure at better than 70\% accuracy. J. Mol. Biol. 232 (2), 584--599. \url{https://doi.org/10.1006/jmbi.1993.1413}
-
-\bibitem[Schuster and Paliwal(1997)]{schuster1997bidirectional}
-Schuster, M., Paliwal, K.K., 1997. Bidirectional recurrent neural networks. IEEE Trans. Signal Process. 45 (11), 2673--2681. \url{https://doi.org/10.1109/78.650093}
-
-\bibitem[Singh et~al.(2021)]{singh2021spot1d}
-Singh, J., Litfin, T., Paliwal, K., Singh, J., Hanumanthappa, A.K., Zhou, Y., 2021. SPOT-1D-Single: improving the single-sequence-based prediction of protein secondary structure, backbone angles, solvent accessibility and half-sphere exposures using a large training set and ensembled deep learning. Bioinformatics 37 (20), 3464--3472. \url{https://doi.org/10.1093/bioinformatics/btab316}
-
-\bibitem[Steinegger and S{\"o}ding(2017)]{steinegger2017mmseqs2}
-Steinegger, M., S{\"o}ding, J., 2017. MMseqs2 enables sensitive protein sequence searching for the analysis of massive data sets. Nat. Biotechnol. 35 (11), 1026--1028. \url{https://doi.org/10.1038/nbt.3988}
-
-\bibitem[Suzek et~al.(2015)]{suzek2015uniref}
-Suzek, B.E., Wang, Y., Huang, H., McGarvey, P.B., Wu, C.H., the UniProt Consortium, 2015. UniRef clusters: a comprehensive and scalable alternative for improving sequence similarity searches. Bioinformatics 31 (6), 926--932. \url{https://doi.org/10.1093/bioinformatics/btu739}
+\bibitem[Drozdetskiy et~al.(2015)]{drozdetskiy2015jpred4}
+Drozdetskiy A, Cole C, Procter J, Barton GJ (2015) JPred4: a protein secondary structure prediction server. Nucleic Acids Res 43(W1):W389--W394. \url{https://doi.org/10.1093/nar/gkv332}
 
 \bibitem[Wang et~al.(2016)]{wang2016protein}
-Wang, S., Peng, J., Ma, J., Xu, J., 2016. Protein secondary structure prediction using deep convolutional neural fields. Sci. Rep. 6, 18962. \url{https://doi.org/10.1038/srep18962}
+Wang S, Peng J, Ma J, Xu J (2016) Protein secondary structure prediction using deep convolutional neural fields. Sci Rep 6:18962. \url{https://doi.org/10.1038/srep18962}
 
-\bibitem[Wilcoxon(1945)]{wilcoxon1945individual}
-Wilcoxon, F., 1945. Individual comparisons by ranking methods. Biom. Bull. 1 (6), 80--83. \url{https://doi.org/10.2307/3001968}
+\bibitem[Heffernan et~al.(2017)]{heffernan2017capturing}
+Heffernan R, Yang Y, Paliwal K, Zhou Y (2017) Capturing non-local interactions by long short-term memory bidirectional recurrent neural networks for improving prediction of protein secondary structure, backbone angles, contact numbers and solvent accessibility. Bioinformatics 33(18):2842--2849. \url{https://doi.org/10.1093/bioinformatics/btx218}
 
-\bibitem[Wolf et~al.(2020)]{wolf2020transformers}
-Wolf, T., Debut, L., Sanh, V., Chaumond, J., Delangue, C., Moi, A., Cistac, P., Rault, T., Louf, R., Funtowicz, M., et~al., 2020. Transformers: state-of-the-art natural language processing, in: Proceedings of the 2020 Conference on Empirical Methods in Natural Language Processing: System Demonstrations, pp. 38--45. \url{https://doi.org/10.18653/v1/2020.emnlp-demos.6}
+\bibitem[Hanson et~al.(2019)]{hanson2019improving}
+Hanson J, Paliwal K, Litfin T, Yang Y, Zhou Y (2019) Improving prediction of protein secondary structure, backbone angles, solvent accessibility and contact numbers by using predicted contact maps and an ensemble of recurrent and residual convolutional neural networks. Bioinformatics 35(14):2403--2410. \url{https://doi.org/10.1093/bioinformatics/bty1006}
+
+\bibitem[Klausen et~al.(2019)]{klausen2019netsurfp}
+Klausen MS, Jespersen MC, Nielsen H, Jensen KK, Jurtz VI, S{\o}nderby CK, Sommer MOA, Winther O, Nielsen M, Petersen B, Marcatili P (2019) NetSurfP-2.0: improved prediction of protein structural features by integrated deep learning. Proteins 87(6):520--527. \url{https://doi.org/10.1002/prot.25674}
+
+\bibitem[Rost(2001)]{rost2001review}
+Rost B (2001) Review: protein secondary structure prediction continues to rise. J Struct Biol 134(2--3):204--218. \url{https://doi.org/10.1006/jsbi.2001.4336}
 
 \bibitem[Yang et~al.(2018)]{yang2018sixty}
-Yang, Y., Gao, J., Wang, J., Heffernan, R., Hanson, J., Paliwal, K., Zhou, Y., 2018. Sixty-five years of the long march in protein secondary structure prediction: the final stretch? Brief. Bioinform. 19 (3), 482--494. \url{https://doi.org/10.1093/bib/bbw129}
+Yang Y, Gao J, Wang J, Heffernan R, Hanson J, Paliwal K, Zhou Y (2018) Sixty-five years of the long march in protein secondary structure prediction: the final stretch? Brief Bioinform 19(3):482--494. \url{https://doi.org/10.1093/bib/bbw129}
+
+\bibitem[Altschul et~al.(1997)]{altschul1997gapped}
+Altschul SF, Madden TL, Sch{\"a}ffer AA, Zhang J, Zhang Z, Miller W, Lipman DJ (1997) Gapped BLAST and PSI-BLAST: a new generation of protein database search programs. Nucleic Acids Res 25(17):3389--3402. \url{https://doi.org/10.1093/nar/25.17.3389}
+
+\bibitem[Remmert et~al.(2012)]{remmert2012hhblits}
+Remmert M, Biegert A, Hauser A, S{\"o}ding J (2012) HHblits: lightning-fast iterative protein sequence searching by HMM-HMM alignment. Nat Methods 9(2):173--175. \url{https://doi.org/10.1038/nmeth.1818}
+
+\bibitem[Singh et~al.(2021)]{singh2021spot1d}
+Singh J, Litfin T, Paliwal K, Singh J, Hanumanthappa AK, Zhou Y (2021) SPOT-1D-Single: improving the single-sequence-based prediction of protein secondary structure, backbone angles, solvent accessibility and half-sphere exposures using a large training set and ensembled deep learning. Bioinformatics 37(20):3464--3472. \url{https://doi.org/10.1093/bioinformatics/btab316}
+
+\bibitem[Elnaggar et~al.(2022)]{elnaggar2022prottrans}
+Elnaggar A, Heinzinger M, Dallago C, Rehawi G, Wang Y, Jones L, Gibbs T, Feher T, Angerer C, Steinegger M, Bhowmik D, Rost B (2022) ProtTrans: toward understanding the language of life through self-supervised learning. IEEE Trans Pattern Anal Mach Intell 44(10):7112--7127. \url{https://doi.org/10.1109/TPAMI.2021.3095381}
+
+\bibitem[Heinzinger et~al.(2019)]{heinzinger2019modeling}
+Heinzinger M, Elnaggar A, Wang Y, Dallago C, Nechaev D, Matthes F, Rost B (2019) Modeling aspects of the language of life through transfer-learning protein sequences. BMC Bioinform 20:723. \url{https://doi.org/10.1186/s12859-019-3220-8}
+
+\bibitem[Rives et~al.(2021)]{rives2021biological}
+Rives A, Meier J, Sercu T, Goyal S, Lin Z, Liu J, Guo D, Ott M, Zitnick CL, Ma J, Fergus R (2021) Biological structure and function emerge from scaling unsupervised learning to 250 million protein sequences. Proc Natl Acad Sci USA 118(15):e2016239118. \url{https://doi.org/10.1073/pnas.2016239118}
+
+\bibitem[Lin et~al.(2023)]{lin2023evolutionary}
+Lin Z, Akin H, Rao R, Hie B, Zhu Z, Lu W, Smetanin N, Verkuil R, Kabeli O, Shmueli Y, dos Santos Costa A, Fazel-Zarandi M, Sercu T, Candido S, Rives A (2023) Evolutionary-scale prediction of atomic-level protein structure with a language model. Science 379(6637):1123--1130. \url{https://doi.org/10.1126/science.ade2574}
+
+\bibitem[H{\o}ie et~al.(2022)]{hoie2022netsurfp3}
+H{\o}ie MH, Kiehl EN, Petersen B, Nielsen M, Winther O, Nielsen H, Hallgren J, Marcatili P (2022) NetSurfP-3.0: accurate and fast prediction of protein structural features by protein language models and deep learning. Nucleic Acids Res 50(W1):W510--W515. \url{https://doi.org/10.1093/nar/gkac439}
+
+\bibitem[Jumper et~al.(2021)]{jumper2021highly}
+Jumper J, Evans R, Pritzel A, Green T, Figurnov M, Ronneberger O, Tunyasuvunakool K, Bates R, {\v{Z}}{\'\i}dek A, Potapenko A et al (2021) Highly accurate protein structure prediction with AlphaFold. Nature 596(7873):583--589. \url{https://doi.org/10.1038/s41586-021-03819-2}
+
+\bibitem[Cuff and Barton(1999)]{cuff1999evaluation}
+Cuff JA, Barton GJ (1999) Evaluation and improvement of multiple sequence methods for protein secondary structure prediction. Proteins 34(4):508--519. \url{https://doi.org/10.1002/(SICI)1097-0134(19990301)34:4<508::AID-PROT10>3.0.CO;2-4}
+
+\bibitem[Moult et~al.(2018)]{moult2018critical}
+Moult J, Fidelis K, Kryshtafovych A, Schwede T, Tramontano A (2018) Critical assessment of methods of protein structure prediction (CASP)---Round XII. Proteins 86(S1):7--15. \url{https://doi.org/10.1002/prot.25415}
+
+\bibitem[Kryshtafovych et~al.(2021)]{kryshtafovych2021critical}
+Kryshtafovych A, Schwede T, Topf M, Fidelis K, Moult J (2021) Critical assessment of methods of protein structure prediction (CASP)---Round XIV. Proteins 89(12):1607--1617. \url{https://doi.org/10.1002/prot.26237}
+
+\bibitem[Proteinea(2023)]{proteinea2023dataset}
+Proteinea (2023) secondary\_structure\_prediction [dataset]. Hugging Face, revision 5d2e1b4. \url{https://doi.org/10.57967/hf/1104}
+
+\bibitem[Steinegger and S{\"o}ding(2017)]{steinegger2017mmseqs2}
+Steinegger M, S{\"o}ding J (2017) MMseqs2 enables sensitive protein sequence searching for the analysis of massive data sets. Nat Biotechnol 35(11):1026--1028. \url{https://doi.org/10.1038/nbt.3988}
+
+\bibitem[Paszke et~al.(2019)]{paszke2019pytorch}
+Paszke A, Gross S, Massa F, Lerer A, Bradbury J, Chanan G, Killeen T, Lin Z, Gimelshein N, Antiga L et al (2019) PyTorch: an imperative style, high-performance deep learning library. In: Advances in Neural Information Processing Systems 32 (NeurIPS 2019). arXiv:1912.01703. \url{https://doi.org/10.48550/arXiv.1912.01703}
+
+\bibitem[Wolf et~al.(2020)]{wolf2020transformers}
+Wolf T, Debut L, Sanh V, Chaumond J, Delangue C, Moi A, Cistac P, Rault T, Louf R, Funtowicz M et al (2020) Transformers: state-of-the-art natural language processing. In: Proceedings of the 2020 Conference on Empirical Methods in Natural Language Processing: System Demonstrations, pp 38--45. \url{https://doi.org/10.18653/v1/2020.emnlp-demos.6}
+
+\bibitem[Kingma and Ba(2015)]{kingma2014adam}
+Kingma DP, Ba J (2015) Adam: a method for stochastic optimization. In: 3rd International Conference on Learning Representations (ICLR). arXiv:1412.6980. \url{https://doi.org/10.48550/arXiv.1412.6980}
+
+\bibitem[Loshchilov and Hutter(2019)]{loshchilov2017decoupled}
+Loshchilov I, Hutter F (2019) Decoupled weight decay regularization. In: 7th International Conference on Learning Representations (ICLR). arXiv:1711.05101. \url{https://doi.org/10.48550/arXiv.1711.05101}
+
+\bibitem[Hochreiter and Schmidhuber(1997)]{hochreiter1997long}
+Hochreiter S, Schmidhuber J (1997) Long short-term memory. Neural Comput 9(8):1735--1780. \url{https://doi.org/10.1162/neco.1997.9.8.1735}
+
+\bibitem[Schuster and Paliwal(1997)]{schuster1997bidirectional}
+Schuster M, Paliwal KK (1997) Bidirectional recurrent neural networks. IEEE Trans Signal Process 45(11):2673--2681. \url{https://doi.org/10.1109/78.650093}
 
 \bibitem[Zemla et~al.(1999)]{zemla1999modified}
-Zemla, A., Venclovas, {\v{C}}., Fidelis, K., Rost, B., 1999. A modified definition of Sov, a segment-based measure for protein secondary structure prediction assessment. Proteins 34 (2), 220--223. \url{https://doi.org/10.1002/(SICI)1097-0134(19990201)34:2<220::AID-PROT7>3.0.CO;2-K}
+Zemla A, Venclovas {\v{C}}, Fidelis K, Rost B (1999) A modified definition of Sov, a segment-based measure for protein secondary structure prediction assessment. Proteins 34(2):220--223. \url{https://doi.org/10.1002/(SICI)1097-0134(19990201)34:2<220::AID-PROT7>3.0.CO;2-K}
+
+\bibitem[McNemar(1947)]{mcnemar1947note}
+McNemar Q (1947) Note on the sampling error of the difference between correlated proportions or percentages. Psychometrika 12(2):153--157. \url{https://doi.org/10.1007/BF02295996}
+
+\bibitem[Wilcoxon(1945)]{wilcoxon1945individual}
+Wilcoxon F (1945) Individual comparisons by ranking methods. Biom Bull 1(6):80--83. \url{https://doi.org/10.2307/3001968}
+
+\bibitem[Efron(1979)]{efron1979bootstrap}
+Efron B (1979) Bootstrap methods: another look at the jackknife. Ann Stat 7(1):1--26. \url{https://doi.org/10.1214/aos/1176344552}
+
+\bibitem[Holm(1979)]{holm1979simple}
+Holm S (1979) A simple sequentially rejective multiple test procedure. Scand J Stat 6(2):65--70. \url{https://www.jstor.org/stable/4615733}
+
+\bibitem[Suzek et~al.(2015)]{suzek2015uniref}
+Suzek BE, Wang Y, Huang H, McGarvey PB, Wu CH, the UniProt Consortium (2015) UniRef clusters: a comprehensive and scalable alternative for improving sequence similarity searches. Bioinformatics 31(6):926--932. \url{https://doi.org/10.1093/bioinformatics/btu739}
 
 \end{thebibliography}
-
 
 \end{document}
