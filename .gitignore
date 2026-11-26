@@ -43,3 +43,12 @@ Thumbs.db
 
 # journal submission package (contains personal contact details)
 submission_IntSci/
+
+# Personal or duplicate files kept only locally (author details; not for the public/anonymized repository)
+Roaissat_PSSP_Manuscript_v4.*
+paper/
+pssp/
+pssp.zip
+Cover_Letter.txt
+submission/Cover_Letter.docx
+submission/Title_page.docx

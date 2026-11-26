@@ -47,8 +47,8 @@ Distillation: α = 0.5, T = 2, teacher ESM-2 (35M) MLP head (seed 42); the basel
 | `make_figs.py` | Regenerates every figure and the graphical abstract from `results_real/` |
 | `results_real/` | All outputs of the runs (see below) |
 | `submission/` | Separate figure files (PNG 300 dpi + PDF), graphical abstract, highlights for journal submission |
-| `Roaissat_PSSP_Manuscript_v4.tex` (also in `paper/`), `.docx` | Manuscript |
-| `Highlights.txt`, `Cover_Letter.txt` | Submission texts |
+| `PSSP_Manuscript.tex` | Manuscript (LaTeX source) |
+| `Highlights.txt` | Highlights |
 
 ### Experiment log (`results_real/`)
 
